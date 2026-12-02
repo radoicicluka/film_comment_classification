@@ -67,3 +67,39 @@ def get_or_build_tokenizer(config, dataset: HFDataset, force_rewrite: bool = Fal
 # tok = get_or_build_tokenizer(config, train_ds, force_rewrite=True)
 # print(tok.get_vocab_size())
 # print(tok.encode("This movie was GREAT!<br />Loved it. BBBBB").tokens)
+
+def length_report(tokenizer: Tokenizer, dataset: HFDataset, context_size: int) -> None:
+    lengths = sorted(len(enc.ids) for enc in tokenizer.encode_batch(dataset["text"]))
+    n = len(lengths)
+
+    def percentile(p):
+        return lengths[min(n - 1, int(p / 100 * n))]
+
+    truncated = sum(length > context_size - 1 for length in lengths)
+    print(f"Review length in tokens: mean {sum(lengths) / n:.0f}, median {percentile(50)}, "
+          f"90th percentile {percentile(90)}, max {lengths[-1]}")
+    print(f"Reviews longer than context_size={context_size}: {truncated / n:.1%}")
+
+
+if __name__ == "__main__":
+    config = get_config()
+
+    train_ds, val_ds, test_ds = load_imdb(config)
+    print(f"Train: {len(train_ds)}, validation: {len(val_ds)}, test: {len(test_ds)}")
+    for name, ds in [("train", train_ds), ("validation", val_ds), ("test", test_ds)]:
+        positives = sum(ds["label"])
+        print(f"  {name}: {positives} positive, {len(ds) - positives} negative")
+
+    tokenizer = get_or_build_tokenizer(config, train_ds, force_rewrite=True)
+    print(f"Vocabulary size: {tokenizer.get_vocab_size()}")
+    print(f"Special token ids: { {t: tokenizer.token_to_id(t) for t in SPECIAL_TOKENS} }")
+
+    example = train_ds[0]["text"]
+    encoding = tokenizer.encode(example)
+    print(f"\nExample review (label {train_ds[0]['label']}): {example[:200]}...")
+    print(f"Tokens: {encoding.tokens[:30]}")
+    print(f"Ids:    {encoding.ids[:30]}")
+    unk_share = encoding.ids.count(tokenizer.token_to_id("[UNK]")) / len(encoding.ids)
+    print(f"Unknown-word share in this review: {unk_share:.1%}\n")
+
+    length_report(tokenizer, train_ds, config["context_size"])
