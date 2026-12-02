@@ -18,4 +18,11 @@ def get_config() -> dict:
         "vocab_size": 20000,
         "min_frequency": 2,
         "tokenizer_file": "tokenizer.json",
+        "truncation": "head",
+        "batch_size": 32,
+        "d_model": 128,
+        "num_heads": 4,
+        "num_layers": 4,
+        "d_ff": 512,
+        "dropout": 0.1,
     }
