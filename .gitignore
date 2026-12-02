@@ -1,0 +1,13 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+tokenizer.json
+weights/
+runs/
+*.pt
+
+.ipynb_checkpoints/
+
+.DS_Store
